@@ -72,11 +72,24 @@ right-shift chord — move the shuttle across four axes
 | `$` | scope | shrink | reduce shuttle scope to last child |
 | `a` | tree | back | previous sibling |
 | `6` | tree | forward | next sibling |
-| `#` | time | undo | step backward in edit history |
-| `x` | time | redo-left | step forward, left branch at fork |
-| `c` | time | redo-right | step forward, right branch at fork |
-| `Q` | selection | scoop | expand selection leftward (phase 2) |
-| `e` | selection | stretch | expand selection rightward (phase 2) |
+| `#` | time | undo | skein-step backward (document changes only) |
+| `x` | time | redo-left | skein-step forward, left branch at fork |
+| `c` | time | redo-right | skein-step forward, right branch at fork |
+| `Q` | time | full-undo | full-step backward (skeins + passes) |
+| `e` | time | full-redo | full-step forward (skeins + passes) |
+
+the time axis has two modes (see loom.md):
+
+- **skein-step** (`#`/`x`/`c`) walks only skeins, undoing document
+  changes — this is the typical "undo" experience
+- **full-step** (`Q`/`e`) walks every node (skeins and passes),
+  stepping through shuttle navigation as well as document changes —
+  this restores the complete editing experience including where the
+  author was looking
+
+full-step redo has no branching (linear forward/back through the
+combined timeline) — skein-step redo has left/right branch choice
+at forks in the skein tree
 
 ### cant
 
