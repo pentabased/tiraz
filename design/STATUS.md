@@ -17,22 +17,46 @@ discussion, atelier side-chat, and yard conversation
 
 ## design decisions
 
-resolved during this session:
-
+- **head/body split** — branch nodes (verse thru tapestry) encode
+  with separate meta head and content body sections in the weft AST
 - **lazy weft encoding** — defer encoding to commit time, not per-bend
 - **32-bend skein cap** + time window — keeps skeins small and ensures
   sharing boundaries for future collaboration
+- **skeins and passes** — document bends go in skeins, shuttle bends
+  go in passes, sharing an interleaved parent chain per author
 - **passes compactable later** — cleanly separated from skeins so
   future pruning won't affect document history
-- **structured working copy** — richer AST types than PocketLoom's
-  raw lists, mapping directly to weft encoding
 - **two undo modes** — skein-step (document changes only) and
   full-step (skeins + passes) for shuttle wheels
 - **bobbin** — the shuttle state snapshot stored in skeins and passes,
   distinct from frames (display-layer)
-- **wall** (not gallery/plaza) — the public read-only viewing space
+- **duration_ms** — skeins and passes record millisecond duration
+  between first bend and commit; commit time is in the ID stamp
+- **wall** (not gallery/plaza) — the public read-only viewing space,
+  with future threading-based curation (not upvotes)
 - **streams** — chat as sequences of independent single-verse
-  tapestries, not co-authored documents
+  tapestries, not co-authored documents (anarchic, not consensus)
+- **async-native loom** — push() and submit_verse() are async,
+  ready for pywebtransport (asyncio)
+- **injectable clocks** — Clock (monotonic ms) and WallClock (epoch
+  seconds) in tiraz.time, fakeable for testing
+- **cants deferred** — current cants (suggest, thump, quit) don't
+  need recording; classification of future cants into skeins vs
+  passes vs unrecorded to be decided when needed
+- **petal-native wire format** — display updates encoded as petal
+  glyph streams (not JSON), using kind glyphs and counted integers,
+  matching the same encoding approach as weft ASTs
+- **counted integers** — numeric counterpart to neems: count glyph +
+  N value petals (5 bits each, big-endian). 0-31 in 1 petal, 32-1023
+  in 2, scales to 160 bits
+- **kind glyphs imply form** — every AST node (weft, wire, future
+  protocols) is prefixed by a kind glyph that determines what follows.
+  The kind glyph IS the schema — no ambiguity.
+- **schema as test suite** — instead of sharing a petal library between
+  components, each component (tiraz, charkha, pirn) independently
+  implements the shared schema and proves compliance via test vectors.
+  Components can be in different languages — the schema is the
+  contract, not the code.
 
 ## step-by-step plan
 
@@ -143,18 +167,54 @@ modify charkha to connect to tiraz instead of using PocketLoom:
 identical to phase 1 — type a verse, see it rendered — but the
 document state lives in tiraz and persists in LMDB
 
-## what exists so far
+## implementation status
 
-- empty python package (`tiraz/__init__.py`)
-- design docs: README, store, loom, display, wheels, weft-ast, glyphs
-- no implementation code yet
+steps 1-5 complete + step 7 wire protocol, 129 tests passing,
+`just validate` clean
+
+| module | implements | tests |
+|:--|:--|:--|
+| `tiraz.petal` | Petal, Bloom, Word, count helpers, counted integers | test_petal.py |
+| `tiraz.time` | Time, Stamp, Clock, WallClock | test_petal.py (via charkha tests) |
+| `tiraz.bend` | Bend, BendKind, sub-kind enums (updated swerve for two undo modes) | — |
+| `tiraz.weft` | full tape AST (head/body split), encode/decode for all screed types | test_weft.py |
+| `tiraz.plaza` | Warp, Skein, Pass, Bobbin, Change, IdGen, Plaza (dict-backed) | test_plaza.py |
+| `tiraz.display` | Frame, Highlight, Panel, Display | test_display.py |
+| `tiraz.loom` | Loom (async bend processing, skein/pass commit, rendering) | test_loom.py |
+| `tiraz.wire` | petal-native bend/display encoding, bytes packing | test_wire.py |
+| `tiraz.server` | WebTransport server (pywebtransport), wheel session handler | — |
+| `tiraz.daemon` | CLI entry point (`just run`) | — |
+
+### what's done
+
+- **step 1**: petal/time/bend ported from charkha (Word sign-extension
+  fix, swerve kinds updated for skein-step + full-step)
+- **step 2**: weft encoder/parser for all screed types with head/body
+  encoding, all spec examples verified, round-trip tests
+- **step 3**: in-memory plaza with content-addressed weft hashing
+  (blake2b), monotonic ID generator, all five sub-databases
+- **step 4**: display/panel/frame data types with Highlight
+- **step 5**: async loom with bend classification, flush-on-transition,
+  32-bend cap, lazy weft encoding, commit pipeline, chat stream
+  rendering with submit_verse()
+- **step 7** (partial): petal-native wire protocol for bend datagrams
+  (2 bytes) and display glyph streams (kind glyphs + counted integers
+  + Words), WebTransport server scaffolding, TLS cert generation
+  (`just certs`), pywebtransport dependency added
+
+### what's next
+
+- **step 7** (remaining): test the WebTransport server end-to-end
+- **step 8**: charkha thin client — replace PocketLoom with network
+  connection to tiraz
+- **step 6**: LMDB storage — deferred, in-memory plaza is fine for
+  now; swap in when persistence is needed
 
 ## open questions
 
-- should petal/bend types be a shared package or copied?
-- panel rendering: loom renders frames as flat text for now (matching
-  PocketLoom), but structured data may be needed for richer displays
-- exact LMDB value encoding for warps, skeins, passes, bobbins
-  (binary format TBD)
-- full-step swerve mapping: which glyphs for full-step undo/redo?
+- LMDB value encoding for warps, skeins, passes, bobbins (binary
+  format TBD — could use petal-native encoding like the wire format)
 - time window duration for auto-commit (likely 5-30 seconds)
+- undo/redo: skein tree walking not yet implemented in the loom
+- formal AST schema: document the kind glyph → form mapping as a
+  proper schema that components can implement and test against

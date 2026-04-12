@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "a minimal plaza and loom server for local development"
 requires-python = ">=3.13"
 authors = [{ name = "philetus", email = "philetus@gmail.com" }]
-dependencies = []
+dependencies = ["pywebtransport>=0.16"]
 
 [project.urls]
 Source = "https://github.com/pentabased/tiraz"

@@ -20,6 +20,7 @@ the kind glyph determines the node's **form**:
 
 | form | encoding | meaning |
 |:--|:--|:--|
+| headed | kind + head + body count + body children | branch node with separate meta and content sections |
 | counted | kind + count glyph + children | count glyph gives 1-32 children (where `-` = 32) |
 | children(N) | kind + N children | exactly N children, no count glyph |
 | link | kind only | no inline content; consumes one warp entry |
@@ -35,6 +36,29 @@ magnitudes, matrices, and other structured data
 
 the 13-petal word is used for IDs in warps and skeins but does not
 appear in weft ASTs
+
+### headed form
+
+branch nodes (verse, fit, canto, opus, tapestry) use the **headed**
+form, which separates metadata from content:
+
+```
+kind + head + body_count + body_children
+```
+
+the **head** is either:
+- `-` — no metadata (absent)
+- count glyph + meta link children — a counted section of meta links
+
+the **body** is a counted section of content children
+
+this separation ensures that metadata (banners, author attribution,
+settings, notes, hyperlinks) is structurally distinct from the
+content it describes — a banner is always "at the top" because it
+lives in the head section, not interleaved with body content
+
+the overhead is one glyph per node: either `-` (no meta) or a count
+glyph (meta count)
 
 ### null node `-`
 
@@ -73,7 +97,7 @@ the `-` (beat) glyph within a neem acts as a compound-word separator
 
 ### phrase context
 
-parsed within a verse screed — children of a phrase
+parsed within a verse body — children of a phrase
 
 | kind | name | form | children |
 |:--|:--|:--|:--|
@@ -85,106 +109,145 @@ a neem is a bloom: a sequence of 1-32 petals evoking a single word
 
 root of a verse screed — a verse develops a theme from phrases
 
-| kind | name | form | children |
-|:--|:--|:--|:--|
-| `p` | phrase | counted | phrase |
-| `m` | meta | link | — |
+form: headed
 
-verse screeds contain inline phrases and linked meta screeds
+| section | valid kinds | form |
+|:--|:--|:--|
+| head | `m` (meta) | link |
+| body | `p` (phrase) | counted (phrase context) |
 
-example — a verse encoding two phrases of the cheshire cat's words
-"we're all mad here / said the cat":
+example — a verse encoding two phrases with no metadata:
+"we're all mad here / said the cat"
 
 ```
-v2p4N3w54N2a7N3ma6N3h54p3N3ce6N23µN3kat
+v - 2 p4N3w54N2a7N3ma6N3h54 p3N3ce6N23µN3kat
+```
+
+(spaces added for clarity)
+
+parsed:
+- `v` — verse (headed)
+  - `-` — head absent (no meta)
+  - `2` — body count: 2 phrases
+    - `p4` — phrase, 4 neems
+      - `N3` `w54` — we're (W-IH-ER)
+      - `N2` `a7` — all (AE-L)
+      - `N3` `ma6` — mad (M-AE-D)
+      - `N3` `h54` — here (H-IH-ER)
+    - `p3` — phrase, 3 neems
+      - `N3` `ce6` — said (S-EH-D)
+      - `N2` `3µ` — the (DH-AH)
+      - `N3` `kat` — cat (K-AE-T)
+
+example — a verse with a banner and one phrase:
+
+```
+v *m *p2N3h57N0w4r76
 ```
 
 parsed:
-- `v2` — verse, 2 children (glyph `2` = count 2)
-  - `p4` — phrase, 4 neems (glyph `4` = count 4)
-    - `N3` `w54` — we're (W-IH-ER)
-    - `N2` `a7` — all (AE-L)
-    - `N3` `ma6` — mad (M-AE-D)
-    - `N3` `h54` — here (H-IH-ER)
-  - `p3` — phrase, 3 neems (glyph `3` = count 3)
-    - `N3` `ce6` — said (S-EH-D)
-    - `N2` `3µ` — the (DH-AH)
-    - `N3` `kat` — cat (K-AE-T)
+- `v` — verse (headed)
+  - `*` — head count: 1 meta link
+    - `m` — meta link (banner, consumes one warp entry)
+  - `*` — body count: 1 phrase
+    - `p2` — phrase, 2 neems
+      - `N3` `h57` — hello (H-IH-L... approximate)
+      - `N0` `w4r76` — world (W-ER-L-D... approximate)
 
 ### fit context
 
 root of a fit screed — a fit traces a narrative arc across verses
 
-| kind | name | form | children |
-|:--|:--|:--|:--|
-| `v` | verse | link | — |
-| `m` | meta | link | — |
+form: headed
+
+| section | valid kinds | form |
+|:--|:--|:--|
+| head | `m` (meta) | link |
+| body | `v` (verse) | link |
 
 example — a fit with a banner and 3 verses:
 
 ```
-f4mvvv
+f *m 3vvv
 ```
+
+parsed:
+- `f` — fit (headed)
+  - `*` — head count: 1 meta link
+    - `m` — banner meta link
+  - `3` — body count: 3 verse links
+    - `v` `v` `v` — three verse links
 
 warp: [screed-id, weft-hash, banner-screed-id, verse-1-screed-id,
 verse-2-screed-id, verse-3-screed-id]
 
-note: the warp is keyed by warp-id in the plaza store — the screed-id
-is the first item in the warp value, followed by the weft hash, then
-the ordered child screed-ids (see store.md for details, warp format
-TBD)
+note: warp link entries are ordered head-first then body — all head
+meta links appear before body links in the warp's child screed-id
+list
 
 ### canto context
 
 root of a canto screed — a canto portrays a slice of the world
 across fits
 
-| kind | name | form | children |
-|:--|:--|:--|:--|
-| `f` | fit | link | — |
-| `m` | meta | link | — |
+form: headed
 
-example: `c3mff` — canto with a banner and 2 fits
+| section | valid kinds | form |
+|:--|:--|:--|
+| head | `m` (meta) | link |
+| body | `f` (fit) | link |
+
+example: `c*m2ff` — canto with a banner and 2 fits
 
 ### opus context
 
 root of an opus screed — an opus provides a comprehensive view
 across cantos
 
-| kind | name | form | children |
-|:--|:--|:--|:--|
-| `c` | canto | link | — |
-| `m` | meta | link | — |
+form: headed
 
-example: `04mccc` — opus with a banner and 3 cantos
+| section | valid kinds | form |
+|:--|:--|:--|
+| head | `m` (meta) | link |
+| body | `c` (canto) | link |
+
+example: `0*m3ccc` — opus with a banner and 3 cantos
 
 ### tapestry context
 
 root of a tapestry screed — the entry point for a document
 
-| kind | name | form | children |
-|:--|:--|:--|:--|
-| `v` | verse | link | — |
-| `f` | fit | link | — |
-| `c` | canto | link | — |
-| `0` | opus | link | — |
-| `m` | meta | link | — |
+form: headed
 
-the tapestry has exactly one branch child (verse, fit, canto, or
-opus) and zero or more meta children
+| section | valid kinds | form |
+|:--|:--|:--|
+| head | `m` (meta) | link |
+| body | `v` (verse), `f` (fit), `c` (canto), `0` (opus) | link |
 
-example — a tapestry with a banner, author, settings, and a fit:
+the body typically has exactly one branch child (verse, fit, canto,
+or opus) but the counted form allows for future flexibility
+
+example — a tapestry with banner, author, settings, and a fit:
 
 ```
-t4mmmf
+t 3mmm *f
 ```
 
-warp: [screed-id, weft-hash, banner-screed-id, at-screed-id, dex-screed-id, fit-screed-id]
+parsed:
+- `t` — tapestry (headed)
+  - `3` — head count: 3 meta links
+    - `m` `m` `m` — banner, at, dex meta links
+  - `*` — body count: 1 branch link
+    - `f` — fit link
+
+warp: [screed-id, weft-hash, banner-screed-id, at-screed-id,
+dex-screed-id, fit-screed-id]
 
 ## meta contexts
 
 meta screeds each describe a single kind of metadata attached to a
-branch or root node
+branch or root node — they are linked from the head section of their
+parent node
 
 the first glyph of a meta screed's weft is the meta type — this
 determines how the rest of the weft is parsed
@@ -340,13 +403,13 @@ parsed:
 | glyph | name | contexts |
 |:--|:--|:--|
 | `t` | tapestry | — (root of tapestry screed) |
-| `0` | opus | tapestry |
-| `c` | canto | opus |
-| `f` | fit | canto |
-| `v` | verse | tapestry, fit |
-| `p` | phrase | verse, banner, note, check |
+| `0` | opus | tapestry body |
+| `c` | canto | opus body |
+| `f` | fit | canto body, tapestry body |
+| `v` | verse | tapestry body, fit body |
+| `p` | phrase | verse body, banner, note, check |
 | `N` | neem | phrase, at, shib |
-| `m` | meta | tapestry, opus, canto, fit, verse |
+| `m` | meta | head section of any headed node |
 | `8` | banner | — (root of banner meta screed) |
 | `#` | note | — (root of note meta screed) |
 | `Q` | check | — (root of check meta screed) |
@@ -354,3 +417,12 @@ parsed:
 | `6` | dex | — (root of dex meta screed) |
 | `x` | shib | dex |
 | `-` | null | any (intentionally absent) |
+
+### form reference
+
+| form | used by | encoding |
+|:--|:--|:--|
+| headed | tapestry, opus, canto, fit, verse | kind + head + body count + body children |
+| counted | phrase, neem, note, at, dex | kind + count + children |
+| children(N) | banner (2), check (1), shib (2) | kind + N children |
+| link | meta, verse, fit, canto, opus (in warp) | kind only |

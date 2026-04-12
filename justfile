@@ -35,6 +35,13 @@ validate: && typecheck test
     {{venv_bin}}/ruff format --check .
     {{venv_bin}}/ruff check .
 
+# generate self-signed TLS certs for local dev
+certs:
+    mkdir -p certs
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+        -keyout certs/key.pem -out certs/cert.pem \
+        -days 365 -nodes -subj "/CN=localhost"
+
 # remove venv dir and other build artifacts
 clean:
     @rm -rf .venv
