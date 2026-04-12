@@ -3,11 +3,10 @@
 import asyncio
 
 from tiraz.bend import Bend, BendKind, LoopKind, SwerveKind, YankKind
-from tiraz.loom import Loom, freeze_verse
-from tiraz.petal import Word
-from tiraz.plaza import Plaza, ShuttleScope
+from tiraz.loom import Loom, MutableVerse, freeze_verse
+from tiraz.petal import Petal, Word
+from tiraz.plaza import Bobbin, Plaza, ShuttleScope
 from tiraz.weft import Verse, decode
-
 
 # --- helpers ---
 
@@ -17,24 +16,24 @@ def run(coro):
     return asyncio.run(coro)
 
 
-def bloom(glyph: str) -> Bend:
-    return Bend(BendKind.BLOOM, glyph)
+def bloom(glyph: Petal) -> Bend:
+    return Bend(BendKind.BLOOM.value, glyph)
 
 
 def loop_neem() -> Bend:
-    return Bend(BendKind.LOOP, LoopKind.NEEM)
+    return Bend(BendKind.LOOP.value, LoopKind.NEEM.value)
 
 
 def loop_phrase() -> Bend:
-    return Bend(BendKind.LOOP, LoopKind.PHRASE)
+    return Bend(BendKind.LOOP.value, LoopKind.PHRASE.value)
 
 
 def swerve(kind: SwerveKind) -> Bend:
-    return Bend(BendKind.SWERVE, kind)
+    return Bend(BendKind.SWERVE.value, kind.value)
 
 
 def yank_delete() -> Bend:
-    return Bend(BendKind.YANK, YankKind.DELETE)
+    return Bend(BendKind.YANK.value, YankKind.DELETE.value)
 
 
 def make_loom() -> Loom:
@@ -48,9 +47,9 @@ def make_loom() -> Loom:
 
 class TestFreeze:
     def test_freeze_simple(self) -> None:
-        verse = [
-            [list("ma6"), list("h54")],
-            [list("kat")],
+        verse: MutableVerse = [
+            [["m", "a", "6"], ["h", "5", "4"]],
+            [["k", "a", "t"]],
         ]
         frozen = freeze_verse(verse)
         assert isinstance(frozen, Verse)
@@ -59,12 +58,13 @@ class TestFreeze:
 
     def test_freeze_empty_verse(self) -> None:
         """empty verse gets a placeholder neem"""
-        frozen = freeze_verse([[[]]])
+        verse: MutableVerse = [[[]]]
+        frozen = freeze_verse(verse)
         assert len(frozen.body) == 1
         assert frozen.body[0].neems[0].petals == ("-",)
 
     def test_freeze_skips_empty_neems(self) -> None:
-        verse = [[list("a7"), [], list("ma6")]]
+        verse: MutableVerse = [[["a", "7"], [], ["m", "a", "6"]]]
         frozen = freeze_verse(verse)
         assert len(frozen.body[0].neems) == 2
 
@@ -197,6 +197,7 @@ class TestCommitPipeline:
         # flush by switching to swerve
         run(loom.push(swerve(SwerveKind.GROW)))
         skein = list(loom.plaza.skeins.values())[0]
+        assert isinstance(skein.bobbin, Bobbin)
         assert skein.bobbin.scope == ShuttleScope.PETAL
         assert skein.bobbin.phrase_idx == 0
 

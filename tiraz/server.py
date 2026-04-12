@@ -67,7 +67,7 @@ async def handle_wheel(
                     EventType.DATAGRAM_RECEIVED,
                     EventType.SESSION_CLOSED,
                 ],
-                timeout=60.0,
+                timeout=3600.0,  # 1 hour — no idle disconnect
             )
         except Exception:
             break

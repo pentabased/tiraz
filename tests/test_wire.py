@@ -13,7 +13,6 @@ from tiraz.wire import (
     serialize_display,
 )
 
-
 # --- counted integer encoding ---
 
 
@@ -75,24 +74,24 @@ class TestCountedInt:
 
 class TestBendWire:
     def test_bloom_round_trip(self) -> None:
-        bend = Bend(BendKind.BLOOM, "k")
+        bend = Bend(BendKind.BLOOM.value, "k")
         data = encode_bend(bend)
         assert len(data) == 2
         assert decode_bend(data) == bend
 
     def test_swerve_round_trip(self) -> None:
-        bend = Bend(BendKind.SWERVE, SwerveKind.BACK)
+        bend = Bend(BendKind.SWERVE.value, SwerveKind.BACK.value)
         assert decode_bend(encode_bend(bend)) == bend
 
     def test_loop_round_trip(self) -> None:
-        bend = Bend(BendKind.LOOP, LoopKind.PHRASE)
+        bend = Bend(BendKind.LOOP.value, LoopKind.PHRASE.value)
         assert decode_bend(encode_bend(bend)) == bend
 
     def test_all_petals(self) -> None:
         from tiraz.petal import petal_order
 
         for p in petal_order:
-            bend = Bend(BendKind.BLOOM, p)
+            bend = Bend(BendKind.BLOOM.value, p)
             assert decode_bend(encode_bend(bend)) == bend
 
     def test_wrong_length_raises(self) -> None:

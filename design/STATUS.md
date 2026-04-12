@@ -169,8 +169,8 @@ document state lives in tiraz and persists in LMDB
 
 ## implementation status
 
-steps 1-5 complete + step 7 wire protocol, 129 tests passing,
-`just validate` clean
+steps 1-5, 7, 8 complete — end-to-end working! 129 tiraz tests +
+97 charkha tests passing, `just validate` clean in both repos
 
 | module | implements | tests |
 |:--|:--|:--|
@@ -197,18 +197,35 @@ steps 1-5 complete + step 7 wire protocol, 129 tests passing,
 - **step 5**: async loom with bend classification, flush-on-transition,
   32-bend cap, lazy weft encoding, commit pipeline, chat stream
   rendering with submit_verse()
-- **step 7** (partial): petal-native wire protocol for bend datagrams
-  (2 bytes) and display glyph streams (kind glyphs + counted integers
-  + Words), WebTransport server scaffolding, TLS cert generation
-  (`just certs`), pywebtransport dependency added
+- **step 7**: petal-native wire protocol for bend datagrams (2 bytes)
+  and display glyph streams (kind glyphs + counted integers + Words),
+  WebTransport server with pywebtransport, TLS cert generation
+  (`just certs`), tested end-to-end
+- **step 8**: charkha refactored to async (evdev async_read_loop +
+  asyncio main loop + WebTransport client), PocketLoom replaced with
+  tiraz network connection, wire module with petal-native display
+  decoding, curses drain for terminal input + resize handling
+
+### milestone achieved
+
+`just run` in tiraz starts a local loom + plaza server on
+localhost:4433. `just run` in charkha connects via WebTransport,
+captures keystrokes with evdev, sends petal-encoded bend datagrams,
+receives petal-encoded display updates, and renders to curses.
+
+typing petal glyphs in charkha shows up as rendered verse text
+with shuttle cursor highlight — the full round trip works over the
+network with a petal-native wire protocol.
 
 ### what's next
 
-- **step 7** (remaining): test the WebTransport server end-to-end
-- **step 8**: charkha thin client — replace PocketLoom with network
-  connection to tiraz
-- **step 6**: LMDB storage — deferred, in-memory plaza is fine for
+- **step 6**: LMDB storage — deferred, in-memory plaza works for
   now; swap in when persistence is needed
+- **submit_verse**: wire up loop-verse to submit the current verse
+  as a tapestry and display the chat stream
+- **undo/redo**: skein tree walking in the loom
+- **pirn**: splice wheel client for agent-based editing
+- **multi-wheel**: connect multiple charkhas to one tiraz
 
 ## open questions
 
